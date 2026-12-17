@@ -1,0 +1,146 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WASLA AI – وصلة</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0d1526;color:#eef}header{padding:16px 20px;background:linear-gradient(90deg,#0e7490,#2563eb);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+main{max-width:1150px;margin:auto;padding:16px}.card{background:#16203a;border:1px solid #2a3a63;border-radius:14px;padding:16px;margin:12px 0}
+input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid #35497c;background:#101a30;color:#eef;padding:9px}button{background:#0891b2;border:0;cursor:pointer}button.ghost{background:#22335c}button.warn{background:#b45309}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.muted{color:#a9b6d3;font-size:14px}.chip{display:inline-block;background:#22335c;border-radius:999px;padding:2px 10px;margin:2px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpi{background:#1d2c50;border-radius:12px;padding:12px;text-align:center}.kpi b{font-size:24px;display:block}
+.msg{border-radius:12px;padding:10px;margin:8px 0;max-width:85%}.customer{background:#22335c}.agent{background:#14532d;margin-inline-start:auto}.draft{background:#713f12;border:1px dashed #f59e0b}
+.item{border:1px solid #2a3a63;border-radius:10px;padding:10px;margin:8px 0;cursor:pointer}.overdue{color:#fca5a5;font-weight:bold}pre{white-space:pre-wrap;background:#101a30;padding:10px;border-radius:10px}
+</style></head><body>
+<header><div><b style="font-size:22px">WASLA AI</b> <span>وصلة — تواصل العملاء وCRM</span></div><span id="who"></span></header>
+<main>
+<p class="muted">⚠️ القنوات الرسمية (واتساب/ماسنجر/إنستجرام) تحتاج حسابات مزوّد ومفاتيح API خاصة بشركتك؛ هنا الإعدادات sandbox فقط ولا يُرسل أي شيء خارجيًا. المحادثات تُنشأ يدويًا/بالاستيراد، والمسودات تحتاج اعتمادًا بشريًا قبل تسجيلها داخل التطبيق.</p>
+
+<section class="card" id="auth"><h2>تسجيل / دخول</h2>
+<div class="row"><input id="name" placeholder="الاسم"><input id="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="كلمة المرور"><input id="company" placeholder="اسم الشركة (عند التسجيل)"></div>
+<p class="row"><button onclick="auth('register')">حساب جديد (أول حساب = Super Admin)</button><button class="ghost" onclick="auth('login')">دخول</button></p>
+<p class="muted" id="authmsg"></p></section>
+
+<section class="card"><h2>الشركة والقنوات (sandbox)</h2>
+<div class="row"><select id="co" onchange="render()"></select><input id="newco" placeholder="شركة جديدة"><button class="ghost" onclick="addCompany()">إنشاء شركة</button></div>
+<div class="row" style="margin-top:8px"><input id="invite" placeholder="إيميل عضو لدعوته"><button class="ghost" onclick="invite()">دعوة عضو</button></div>
+<div id="channels" style="margin-top:10px"></div></section>
+
+<section class="card"><h2>📥 صندوق الوارد الموحد</h2>
+<div class="row"><select id="ch"><option value="whatsapp">واتساب</option><option value="messenger">ماسنجر</option><option value="instagram">إنستجرام</option><option value="email">إيميل</option></select>
+<input id="cust" placeholder="اسم العميل"><input id="custc" placeholder="رقم/حساب العميل"></div>
+<textarea id="firstmsg" rows="2" style="width:100%;margin-top:8px" placeholder="أول رسالة من العميل (أُدخلت يدويًا/بالاستيراد)"></textarea>
+<p><button onclick="newConv()">إنشاء محادثة يدويًا</button></p>
+<div class="row"><select id="fstatus" onchange="render()"><option value="">كل الحالات</option><option value="open">مفتوحة</option><option value="pending">معلّقة</option><option value="closed">مغلقة</option></select></div>
+<div id="convs"></div><div id="thread"></div></section>
+
+<section class="card"><h2>📚 قاعدة المعرفة والوكلاء</h2>
+<div class="row"><input id="kbtitle" placeholder="عنوان المقال"><input id="kbtags" placeholder="وسوم (بفواصل)"></div>
+<textarea id="kbbody" rows="3" style="width:100%;margin-top:8px" placeholder="نص المقال — الردود تُصاغ من هنا فقط مع الاستشهاد بالمصدر"></textarea>
+<p><button onclick="addKb()">إضافة مقال</button></p><div id="kb"></div>
+<div class="row"><input id="agname" placeholder="اسم وكيل"><input id="agpersona" placeholder="شخصية الوكيل"><button class="ghost" onclick="addAgent()">إضافة وكيل</button></div>
+<div id="agents"></div></section>
+
+<section class="card"><h2>⚙️ قواعد الأتمتة</h2>
+<div class="row"><input id="rkw" placeholder="كلمة مفتاحية"><select id="raction"><option value="tag">إضافة وسم</option><option value="draft">تجهيز مسودة رد</option><option value="assign">إسناد (معرف عضو)</option></select><input id="rval" placeholder="القيمة (وسم/معرف)"><button onclick="addRule()">إضافة قاعدة</button></div>
+<div id="rules"></div></section>
+
+<section class="card"><h2>🎫 التذاكر وSLA</h2>
+<div class="row"><input id="ttitle" placeholder="عنوان التذكرة"><select id="tprio"><option value="urgent">عاجلة (4س)</option><option value="high">عالية (8س)</option><option value="normal" selected>عادية (24س)</option><option value="low">منخفضة (72س)</option></select><button onclick="addTicket()">فتح تذكرة</button></div>
+<div id="tickets"></div></section>
+
+<section class="card"><h2>👥 جهات الاتصال وخط المبيعات</h2>
+<div class="row"><input id="cname" placeholder="الاسم"><input id="ccontact" placeholder="رقم/إيميل"><select id="cstage"></select><button onclick="addContact()">إضافة</button></div>
+<div id="contacts"></div></section>
+
+<section class="card"><h2>📊 التحليلات</h2><button class="ghost" onclick="loadAnalytics()">تحديث من بياناتك الفعلية</button><div id="analytics" style="margin-top:10px"></div></section>
+
+<section class="card"><h2>🛍️ السوق الداخلي (قوالب وكلاء وسير عمل)</h2>
+<p class="muted">استنسخ قالبًا معتمدًا داخل شركتك، أو انشر قالبك بسعر وعمولة — يظهر بعد مراجعة الإدارة. الدفع تجريبي فقط، لا تُحصّل مبالغ حقيقية.</p>
+<div id="market"></div>
+<h3>نشر قالب</h3>
+<div class="row"><select id="pkind"><option value="agent">وكيل</option><option value="workflow">سير عمل</option></select><input id="pname" placeholder="اسم القالب"><input id="pprice" type="number" min="0" placeholder="السعر"><input id="pcomm" type="number" min="0" max="90" placeholder="العمولة %"></div>
+<div class="row" style="margin-top:8px"><input id="pdesc" placeholder="الوصف"><input id="ppayload" placeholder="شخصية الوكيل — أو كلمة سير العمل"></div>
+<p><button onclick="publish()">نشر (بانتظار المراجعة)</button></p></section>
+<p class="muted" id="msg"></p>
+</main><script>
+let token=localStorage.getItem('wasla_token')||'',D=null,openConv=null;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CH={whatsapp:'واتساب',messenger:'ماسنجر',instagram:'إنستجرام',email:'إيميل'};
+const ST={open:'مفتوحة',pending:'معلّقة',closed:'مغلقة'};
+const STAGE={new:'جديد',contacted:'تم التواصل',qualified:'مؤهل',proposal:'عرض سعر',won:'تم البيع',lost:'خسارة'};
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d}
+const say=m=>$('msg').textContent=m;
+async function auth(kind){try{const d=await api('/api/'+kind,{name:$('name').value,email:$('email').value,password:$('pass').value,company:$('company').value});
+ token=d.token;localStorage.setItem('wasla_token',token);$('authmsg').textContent='تم ✓';await load()}catch(e){$('authmsg').textContent=e.message}}
+async function load(){if(!token)return;D=await api('/api/bootstrap');$('who').textContent=D.user.name+' ('+D.user.role+')';
+ const cur=$('co').value;$('co').innerHTML=D.companies.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+ if(cur&&D.companies.some(c=>c.id===cur))$('co').value=cur;
+ $('cstage').innerHTML=D.stages.map(s=>`<option value="${s}">${STAGE[s]}</option>`).join('');render()}
+const coId=()=>$('co').value, mine=a=>(D[a]||[]).filter(x=>x.companyId===coId());
+function render(){if(!D)return;const co=D.companies.find(c=>c.id===coId());
+ $('channels').innerHTML=co?Object.entries(co.channels).map(([k,v])=>`<div class="item"><b>${CH[k]}</b> <span class="chip">${esc(v.status)}</span>${v.keyHint?' <span class="chip">'+esc(v.keyHint)+'</span>':''}<div class="muted">${esc(v.note)}</div>
+ <div class="row"><input id="key-${k}" placeholder="مفتاح API (يُحفظ تلميح مقنّع فقط)"><button class="ghost" onclick="saveChannel('${k}')">حفظ إعدادات sandbox</button></div></div>`).join(''):'';
+ const f=$('fstatus').value;
+ $('convs').innerHTML=mine('conversations').filter(c=>!f||c.status===f).map(c=>`<div class="item" onclick="openThread('${c.id}')">
+  <b>${esc(c.customerName)}</b> <span class="chip">${CH[c.channel]}</span><span class="chip">${ST[c.status]}</span>
+  ${c.tags.map(t=>'<span class="chip">#'+esc(t)+'</span>').join('')}
+  <span class="muted">${c.messages.length} رسالة${c.assigneeId?' • مسندة':''}</span></div>`).join('')||'<p class="muted">لا محادثات بعد — أنشئ واحدة يدويًا بالأعلى.</p>';
+ renderThread();
+ $('kb').innerHTML=mine('kb').map(a=>`<div class="item"><b>${esc(a.title)}</b> ${(a.tags||[]).map(t=>'<span class="chip">#'+esc(t)+'</span>').join('')}<div class="muted">${esc(a.body)}</div>
+  <button class="ghost" onclick="delKb('${a.id}')">حذف</button></div>`).join('')||'<p class="muted">قاعدة المعرفة فارغة — بدونها سيصعّد الوكيل بدل اختراع رد.</p>';
+ $('agents').innerHTML=mine('agents').map(a=>`<span class="chip">🤖 ${esc(a.name)}${a.sourceTemplateId?' (من السوق)':''}</span>`).join('');
+ $('rules').innerHTML=mine('rules').map(r=>`<div class="item">عند «${esc(r.keyword)}» ← ${esc(r.action)} ${esc(r.value)}${r.sourceTemplateId?' <span class="chip">من السوق</span>':''}</div>`).join('')||'<p class="muted">لا قواعد بعد.</p>';
+ $('tickets').innerHTML=mine('tickets').map(t=>`<div class="item"><b>${esc(t.title)}</b> <span class="chip">${esc(t.priority)}</span><span class="chip">${ST[t.status]||t.status}</span>
+  <span class="${t.overdue?'overdue':'muted'}">${t.overdue?'⚠️ تجاوزت SLA':'الاستحقاق: '+new Date(t.dueAt).toLocaleString('ar-EG')}</span>
+  ${t.status!=='closed'?`<button class="ghost" onclick="closeTicket('${t.id}')">إغلاق</button>`:''}</div>`).join('')||'<p class="muted">لا تذاكر بعد.</p>';
+ $('contacts').innerHTML=mine('contacts').map(c=>`<div class="item"><b>${esc(c.name)}</b> <span class="muted">${esc(c.contact)}</span>
+  <select onchange="moveStage('${c.id}',this.value)">${D.stages.map(s=>`<option value="${s}" ${s===c.stage?'selected':''}>${STAGE[s]}</option>`).join('')}</select></div>`).join('')||'<p class="muted">لا جهات اتصال بعد.</p>';
+ $('market').innerHTML=D.marketplace.map(t=>`<div class="item"><b>${esc(t.name)}</b> <span class="chip">${t.kind==='agent'?'وكيل':'سير عمل'}</span>
+  <span class="chip">${t.price>0?t.price+' (دفع تجريبي)':'مجاني'}</span>${t.commissionPct?`<span class="chip">عمولة ${t.commissionPct}%</span>`:''}
+  <span class="chip">${esc(t.status)}</span>${t.builtin?'<span class="chip">مدمج</span>':''}
+  <div class="muted">${esc(t.description)} • استُنسخ ${t.clones||0} مرة</div>
+  ${t.status==='approved'?`<button onclick="cloneTpl('${t.id}')">استنساخ لشركتي</button>`:''}
+  ${D.user.role==='superadmin'&&t.status==='pending'?`<button onclick="moderate('${t.id}',true)">اعتماد</button> <button class="warn" onclick="moderate('${t.id}',false)">رفض</button>`:''}
+  </div>`).join('')}
+function renderThread(){const c=D&&mine('conversations').find(x=>x.id===openConv);if(!c){$('thread').innerHTML='';return}
+ $('thread').innerHTML=`<h3>${esc(c.customerName)} — ${CH[c.channel]}</h3>`+c.messages.map(m=>`<div class="msg ${m.from}">
+  <div class="muted">${m.from==='customer'?'العميل':m.from==='draft'?'📝 مسودة وكيل (مطابقة كلمات مفتاحية مع قاعدة المعرفة)':'الموظف'}${m.sandbox?' • sandbox داخل التطبيق فقط':''}${m.escalated?' • ⚠️ تصعيد لموظف بشري':''}</div>
+  ${esc(m.text)}${m.citation?`<div class="muted">المصدر: «${esc(m.citation.title)}»</div>`:''}${m.note?`<div class="muted">${esc(m.note)}</div>`:''}
+  ${m.from==='draft'&&m.status==='pending_approval'?`<div class="row" style="margin-top:6px"><button onclick="approve('${c.id}','${m.id}')">اعتماد وتسجيل sandbox</button><button class="warn" onclick="approve('${c.id}','${m.id}',true)">رفض المسودة</button></div>`:''}
+  </div>`).join('')+`
+ <div class="row"><input id="reply" placeholder="رسالة عميل جديدة (يدويًا) أو رد موظف"><button class="ghost" onclick="sendMsg('${c.id}','customer')">كعميل</button><button onclick="sendMsg('${c.id}','agent')">كموظف (sandbox)</button></div>
+ <p class="row"><button onclick="draft('${c.id}')">🤖 صياغة مسودة من قاعدة المعرفة</button>
+ <button class="ghost" onclick="updConv('${c.id}',{assigneeId:'${D.user.id}'})">إسناد لي</button>
+ <button class="ghost" onclick="updConv('${c.id}',{status:'pending'})">تعليق</button>
+ <button class="ghost" onclick="updConv('${c.id}',{status:'closed'})">إغلاق</button>
+ <button class="ghost" onclick="updConv('${c.id}',{status:'open'})">فتح</button></p>`}
+const openThread=id=>{openConv=id;renderThread()};
+async function act(fn){try{await fn();await load()}catch(e){say(e.message)}}
+const addCompany=()=>act(async()=>{await api('/api/companies',{name:$('newco').value})});
+const invite=()=>act(async()=>{await api('/api/companies/invite',{companyId:coId(),email:$('invite').value})});
+const saveChannel=k=>act(async()=>{await api('/api/channels',{companyId:coId(),channel:k,apiKey:$('key-'+k).value});say('حُفظت إعدادات sandbox — لا اتصال رسمي ولا إرسال خارجي')});
+const newConv=()=>act(async()=>{const d=await api('/api/conversations',{companyId:coId(),channel:$('ch').value,customerName:$('cust').value,customerContact:$('custc').value,text:$('firstmsg').value});openConv=d.conversation.id;say(d.note+(d.rulesFired.length?' • اشتغلت '+d.rulesFired.length+' قاعدة أتمتة':''))});
+const sendMsg=(id,from)=>act(async()=>{const d=await api('/api/conversations/message',{conversationId:id,from,text:$('reply').value});if(d.rulesFired.length)say('اشتغلت '+d.rulesFired.length+' قاعدة أتمتة')});
+const updConv=(id,patch)=>act(async()=>{await api('/api/conversations/update',{conversationId:id,...patch})});
+const draft=id=>act(async()=>{const d=await api('/api/conversations/draft',{conversationId:id});say(d.draft.escalated?'لا معلومة كافية في قاعدة المعرفة — صُعّد لموظف بشري':'مسودة جاهزة بالمصدر، بانتظار اعتمادك')});
+const approve=(cid,mid,reject)=>act(async()=>{const d=await api('/api/conversations/approve',{conversationId:cid,messageId:mid,reject:!!reject});say(d.note)});
+const addKb=()=>act(async()=>{await api('/api/kb',{companyId:coId(),title:$('kbtitle').value,body:$('kbbody').value,tags:$('kbtags').value.split(',').map(s=>s.trim()).filter(Boolean)})});
+const delKb=id=>act(async()=>{await api('/api/kb/delete',{articleId:id})});
+const addAgent=()=>act(async()=>{await api('/api/agents',{companyId:coId(),name:$('agname').value,persona:$('agpersona').value})});
+const addRule=()=>act(async()=>{await api('/api/rules',{companyId:coId(),keyword:$('rkw').value,action:$('raction').value,value:$('rval').value})});
+const addTicket=()=>act(async()=>{await api('/api/tickets',{companyId:coId(),title:$('ttitle').value,priority:$('tprio').value})});
+const closeTicket=id=>act(async()=>{await api('/api/tickets/update',{ticketId:id,status:'closed'})});
+const addContact=()=>act(async()=>{await api('/api/contacts',{companyId:coId(),name:$('cname').value,contact:$('ccontact').value,stage:$('cstage').value})});
+const moveStage=(id,stage)=>act(async()=>{await api('/api/contacts/update',{contactId:id,stage})});
+async function loadAnalytics(){try{const d=await api('/api/analytics?companyId='+coId());const a=d.analytics;
+ $('analytics').innerHTML=`<div class="kpis">
+ <div class="kpi"><b>${a.conversations}</b>محادثة</div><div class="kpi"><b>${a.byStatus.open}</b>مفتوحة</div>
+ <div class="kpi"><b>${a.draftsPending}</b>مسودة بانتظار اعتماد</div><div class="kpi"><b>${a.draftsApprovedSandbox}</b>إرسال sandbox</div>
+ <div class="kpi"><b>${a.escalations}</b>تصعيد بشري</div><div class="kpi"><b>${a.ticketsOverdue}</b>تذكرة متجاوزة SLA</div>
+ <div class="kpi"><b>${a.contacts}</b>جهة اتصال</div><div class="kpi"><b>${a.kbArticles}</b>مقال معرفة</div></div>
+ <pre>حسب القناة: ${esc(JSON.stringify(a.byChannel))}\nحسب مرحلة المبيعات: ${esc(JSON.stringify(a.byStage))}\n${esc(a.note)}</pre>`}catch(e){say(e.message)}}
+const cloneTpl=id=>act(async()=>{const d=await api('/api/marketplace/clone',{companyId:coId(),templateId:id});say(d.note)});
+const moderate=(id,approve)=>act(async()=>{await api('/api/marketplace/moderate',{templateId:id,approve})});
+const publish=()=>act(async()=>{const kind=$('pkind').value;
+ const payload=kind==='agent'?{persona:$('ppayload').value}:{keyword:$('ppayload').value,action:'tag',value:'from-marketplace'};
+ const d=await api('/api/marketplace/publish',{kind,name:$('pname').value,description:$('pdesc').value,price:Number($('pprice').value),commissionPct:Number($('pcomm').value),payload});say(d.note)});
+load().catch(()=>{});
+</script></body></html>

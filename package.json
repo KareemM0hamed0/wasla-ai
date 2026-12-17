@@ -1,0 +1,1 @@
+{"author":"Kareem Mohamed Fawzy","description":"Arabic-first omnichannel customer engagement + CRM — KB-cited drafts, sandbox channels","license":"MIT","main":"server.js","name":"wasla-ai","scripts":{"start":"node server.js","test":"node test.js"},"version":"1.0.0"}
